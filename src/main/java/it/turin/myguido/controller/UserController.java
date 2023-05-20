@@ -66,19 +66,16 @@ public class UserController {
 	@PostMapping("public/signup")
 	@Transactional
 	public ResponseEntity<ApiResponseCustom> signUp(
-			@RequestParam @NotEmpty @NotNull @NotBlank String email,
-			@RequestParam @NotEmpty @NotNull @NotBlank String username,
-			@RequestParam @NotEmpty @NotNull @NotBlank String password,
-			@RequestParam (required = false) MultipartFile file,
+			@RequestBody @Valid SignUpRequest signUpRequest,
+			//@RequestParam (required = false) MultipartFile file,
 			@RequestHeader (value = "User-Agent") String userAgent,
-			HttpServletRequest request) throws IOException{
+			HttpServletRequest request) {
 		ResponseEntityHandler response = new ResponseEntityHandler(request);
 		
 		String ipAddress = request.getRemoteAddr();
 		
 		long userCount = userRepository.count();
-		SignUpRequest signUpRequest = new SignUpRequest(email, username, password);
-		
+
 		if (userRepository.existsByUserEmail(signUpRequest.getEmail())) {
 			response.setMsg("Your mail is already registered");
 			response.setStatus(HttpStatus.BAD_REQUEST);
@@ -90,17 +87,20 @@ public class UserController {
 		}
 		
 		User user = userService.addUser(signUpRequest);
-		if (!(user instanceof User)) {
+		if (user != null) {
 			response.setMsg("Couldn't save user");
 			response.setStatus(HttpStatus.BAD_REQUEST);
 			return response.getResponseEntity();
 		}
+		/*
+				TODO
+
 		mediaStorageServiceImpl.saveMedia(file, username);
 		String extension = FilenameUtils.getExtension(file.getOriginalFilename());
 		Media media = new Media();
 		media.setFileName(username);
 		media.setFileExtention(extension);
-		mediaRepository.save(media);
+		mediaRepository.save(media);*/
 		
 		response.setMsg("User successfully registered. Please Sign in now! ");
 		response.setStatus(HttpStatus.OK);
@@ -114,7 +114,7 @@ public class UserController {
 		ResponseEntityHandler responseEntity = new ResponseEntityHandler(request);
 		String ipAddress = request.getRemoteAddr();
 		Optional<User> user = userRepository.findByUserNameOrUserEmail(signInRequest.getUsernameOrEmail(),signInRequest.getUsernameOrEmail());
-		if (!user.isPresent()) {
+		if (user.isEmpty()) {
 			responseEntity.setMsg("Please sign up and try again");
 			responseEntity.setStatus(HttpStatus.BAD_REQUEST);
 			return responseEntity.getResponseEntity();
